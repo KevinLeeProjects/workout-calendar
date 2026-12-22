@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bipo" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <title>Bipo — Workout Tracker</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a0a0f'/%3E%3Cg fill='%236c5ce7'%3E%3Crect x='34' y='78' width='16' height='24' rx='4'/%3E%3Crect x='130' y='78' width='16' height='24' rx='4'/%3E%3Crect x='50' y='84' width='12' height='12' rx='3'/%3E%3Crect x='118' y='84' width='12' height='12' rx='3'/%3E%3Crect x='62' y='86' width='56' height='8' rx='4'/%3E%3C/g%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --bg-elevated: #ffffff;
+      --card: #ffffff;
+      --card-2: #f7f7fb;
+      --text: #1c1c1e;
+      --text-2: #6b6b70;
+      --text-3: #a1a1a6;
+      --border: #e4e4ea;
+      --accent: #6c5ce7;
+      --accent-soft: #efeafc;
+      --success: #34c759;
+      --danger: #ff3b30;
+      --tabbar: rgba(255,255,255,0.82);
+      --header: rgba(242,242,247,0.8);
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 6px 20px rgba(0,0,0,0.04);
+      --input-bg: #f2f2f7;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --bg-elevated: #1c1c1e;
+        --card: #1c1c1e;
+        --card-2: #2c2c2e;
+        --text: #ffffff;
+        --text-2: #9e9ea3;
+        --text-3: #636366;
+        --border: #2c2c2e;
+        --accent: #8b7cff;
+        --accent-soft: #241f3d;
+        --tabbar: rgba(18,18,20,0.82);
+        --header: rgba(0,0,0,0.72);
+        --shadow: 0 1px 3px rgba(0,0,0,0.5);
+        --input-bg: #2c2c2e;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+    body { font-size: 16px; line-height: 1.4; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    input, textarea { font-family: inherit; font-size: 16px; }
+    input:focus, textarea:focus { outline: none; }
+
+    #app { height: 100%; }
+
+    /* ---------- Screens ---------- */
+    .screen { display: none; flex-direction: column; height: 100%; }
+    .screen.active { display: flex; }
+
+    /* ---------- Header ---------- */
+    .header {
+      position: sticky; top: 0; z-index: 20;
+      padding: calc(env(safe-area-inset-top) + 10px) 20px 10px;
+      background: var(--header);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--border);
+    }
+    .header h1 { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
+    .header .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .header .sub { color: var(--text-2); font-size: 14px; margin-top: 2px; }
+
+    /* ---------- Scroll body ---------- */
+    .body {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
+    }
+
+    /* ---------- Tab bar ---------- */
+    .tabbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: flex; justify-content: space-around;
+      padding: 8px 0 calc(6px + env(safe-area-inset-bottom));
+      background: var(--tabbar);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-top: 0.5px solid var(--border);
+    }
+    .tab {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      color: var(--text-3); font-size: 10px; font-weight: 600; padding: 4px 0;
+      transition: color 0.15s;
+    }
+    .tab.active { color: var(--accent); }
+    .tab svg { width: 26px; height: 26px; }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: var(--accent); color: #fff; font-weight: 600; font-size: 16px;
+      padding: 12px 18px; border-radius: 14px; transition: transform 0.08s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.97); opacity: 0.9; }
+    .btn.block { width: 100%; }
+    .btn.secondary { background: var(--accent-soft); color: var(--accent); }
+    .btn.ghost { background: var(--card-2); color: var(--text); }
+    .btn.sm { padding: 8px 14px; font-size: 14px; border-radius: 11px; }
+    .btn.danger { background: transparent; color: var(--danger); }
+    .icon-btn { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--card-2); color: var(--accent); }
+    .icon-btn svg { width: 20px; height: 20px; }
+
+    /* ---------- Cards / lists ---------- */
+    .card { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+    .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-2); margin: 22px 6px 8px; }
+    .section-title:first-child { margin-top: 4px; }
+
+    .list-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px; border-bottom: 0.5px solid var(--border);
+    }
+    .list-row:last-child { border-bottom: none; }
+    .list-row .name { flex: 1; font-weight: 500; }
+    .list-row .muscle { font-size: 12px; color: var(--text-2); }
+    .list-row .chev { color: var(--text-3); }
+    .list-row.tappable:active { background: var(--card-2); }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); }
+
+    .empty { text-align: center; color: var(--text-2); padding: 48px 24px; }
+    .empty .big { font-size: 44px; margin-bottom: 8px; }
+    .empty .t { font-weight: 700; color: var(--text); font-size: 17px; }
+    .empty .d { font-size: 14px; margin-top: 4px; }
+
+    /* ---------- Calendar ---------- */
+    .cal-nav { display: flex; align-items: center; justify-content: space-between; margin: 4px 4px 14px; }
+    .cal-nav .month { font-size: 20px; font-weight: 700; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-dow { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-3); padding: 4px 0; }
+    .cal-cell {
+      aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-radius: 12px; font-size: 15px; font-weight: 500; position: relative;
+      background: var(--card); transition: transform 0.08s;
+    }
+    .cal-cell.empty-cell { background: transparent; }
+    .cal-cell:active { transform: scale(0.92); }
+    .cal-cell.other { color: var(--text-3); opacity: 0.35; background: transparent; }
+    .cal-cell.today { outline: 2px solid var(--accent); }
+    .cal-cell.worked { background: var(--accent); color: #fff; }
+    .cal-cell .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); position: absolute; bottom: 7px; }
+    .cal-cell.worked .dot { background: #fff; }
+    .cal-legend { display: flex; gap: 18px; justify-content: center; margin-top: 18px; color: var(--text-2); font-size: 13px; }
+    .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 14px; border-radius: 5px; display: inline-block; }
+
+    .stat-row { display: flex; gap: 10px; margin-bottom: 4px; }
+    .stat { flex: 1; background: var(--card); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); text-align: center; }
+    .stat .num { font-size: 26px; font-weight: 800; color: var(--accent); }
+    .stat .lbl { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+
+    /* ---------- Day view (exercise cards) ---------- */
+    .ex-card { margin-bottom: 14px; }
+    .ex-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 0.5px solid var(--border); }
+    .ex-head .title { flex: 1; font-weight: 700; font-size: 17px; }
+    .sets-table { width: 100%; }
+    .set-row { display: grid; grid-template-columns: 34px 1fr 1fr auto; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 0.5px solid var(--border); }
+    .set-row.head { padding-top: 12px; padding-bottom: 6px; border-bottom: 0.5px solid var(--border); }
+    .set-row.head span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-3); text-align: center; }
+    .set-row.head span:first-child { text-align: center; }
+    .set-idx { width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    .cell-input { width: 100%; text-align: center; background: var(--input-bg); border: none; border-radius: 9px; padding: 9px 4px; color: var(--text); font-weight: 600; }
+    .cell-input::placeholder { color: var(--text-3); font-weight: 400; }
+    .set-del { color: var(--text-3); width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+    .set-del svg { width: 18px; height: 18px; }
+    .notes-input { width: 100%; background: var(--input-bg); border: none; border-radius: 9px; padding: 9px 12px; color: var(--text); resize: none; margin: 8px 12px; width: calc(100% - 24px); font-size: 15px; }
+    .ex-foot { padding: 10px 12px 14px; }
+
+    /* ---------- Modal / sheet ---------- */
+    .sheet-backdrop {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.4);
+      display: none; align-items: flex-end; justify-content: center;
+      opacity: 0; transition: opacity 0.25s;
+    }
+    .sheet-backdrop.show { display: flex; opacity: 1; }
+    .sheet {
+      background: var(--bg-elevated); width: 100%; max-width: 520px;
+      border-radius: 20px 20px 0 0; max-height: 86vh; display: flex; flex-direction: column;
+      transform: translateY(100%); transition: transform 0.28s cubic-bezier(0.2,0.8,0.2,1);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .sheet-backdrop.show .sheet { transform: translateY(0); }
+    .sheet-grip { width: 38px; height: 5px; border-radius: 3px; background: var(--text-3); opacity: 0.4; margin: 10px auto 4px; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px 12px; border-bottom: 0.5px solid var(--border); }
+    .sheet-head .t { font-size: 18px; font-weight: 700; }
+    .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 0 16px; }
+    .sheet-form { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+    .field input, .field select {
+      width: 100%; background: var(--input-bg); border: none; border-radius: 12px;
+      padding: 14px; color: var(--text); font-size: 16px;
+    }
+    .link-btn { color: var(--accent); font-weight: 600; font-size: 16px; }
+
+    .search { width: 100%; background: var(--input-bg); border: none; border-radius: 12px; padding: 12px 14px; color: var(--text); font-size: 16px; margin: 0 0 4px; }
+
+    /* Back button */
+    .back-btn { display: inline-flex; align-items: center; gap: 2px; color: var(--accent); font-weight: 500; font-size: 17px; }
+    .back-btn svg { width: 22px; height: 22px; }
+
+    .fade-in { animation: fade 0.2s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .toast {
+      position: fixed; bottom: calc(100px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 20px; font-size: 14px; font-weight: 600;
+      z-index: 200; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; box-shadow: var(--shadow);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="app">
+
+    <!-- ============ EXERCISES TAB ============ -->
+    <section class="screen active" id="screen-exercises">
+      <div class="header">
+        <div class="row">
+          <div>
+            <h1>Exercises</h1>
+            <div class="sub" id="ex-count"></div>
+          </div>
+          <button class="icon-btn" id="btn-add-exercise" aria-label="Add exercise">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="body">
+        <input class="search" id="ex-search" placeholder="Search exercises" />
+        <div id="ex-list"></div>
+      </div>
+    </section>
+
+    <!-- ============ CALENDAR TAB ============ -->
+    <section class="screen" id="screen-calendar">
+      <div class="header">
+        <div class="row">
+          <div><h1>Calendar</h1><div class="sub" id="cal-sub"></div></div>
+        </div>
+      </div>
+      <div class="body">
+        <button class="btn block" id="btn-workout-today" style="margin-bottom:16px;">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Workout Today
+        </button>
+        <div class="stat-row" id="stat-row"></div>
+        <div class="card" style="padding:16px; margin-top:6px;">
+          <div class="cal-nav">
+            <button class="icon-btn" id="cal-prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <div class="month" id="cal-month"></div>
+            <button class="icon-btn" id="cal-next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+          </div>
+          <div class="cal-grid" id="cal-dow-row"></div>
+          <div class="cal-grid" id="cal-grid" style="margin-top:4px;"></div>
+        </div>
+        <div class="cal-legend">
+          <span><span class="swatch" style="background:var(--accent)"></span> Worked out</span>
+          <span><span class="swatch" style="background:transparent;outline:2px solid var(--accent)"></span> Today</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DAY DETAIL ============ -->
+    <section class="screen" id="screen-day">
+      <div class="header">
+        <div class="row">
+          <button class="back-btn" id="day-back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            Calendar
+          </button>
+          <button class="link-btn" id="day-add-top">Add</button>
+        </div>
+        <h1 id="day-title" style="font-size:24px; margin-top:8px;"></h1>
+        <div class="sub" id="day-sub"></div>
+      </div>
+      <div class="body" id="day-body"></div>
+    </section>
+
+    <!-- ============ TAB BAR ============ -->
+    <nav class="tabbar" id="tabbar">
+      <button class="tab active" data-tab="exercises">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M4 8l4-4M16 20l4-4M2 12l3 3M12 2l3 3M19 9l3 3M14.5 9.5l-5 5"/></svg>
+        Exercises
+      </button>
+      <button class="tab" data-tab="calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+        Calendar
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============ SHEETS ============ -->
+  <div class="sheet-backdrop" id="sheet-backdrop">
+    <div class="sheet" id="sheet">
+      <div class="sheet-grip"></div>
+      <div class="sheet-head">
+        <button class="link-btn" id="sheet-cancel">Cancel</button>
+        <div class="t" id="sheet-title">Title</div>
+        <button class="link-btn" id="sheet-action" style="visibility:hidden;">Save</button>
+      </div>
+      <div class="sheet-body" id="sheet-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // ---------------- Storage ----------------
+    var KEY = "bipo_workout_data_v1";
+    var state = load();
+
+    function load() {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { exercises: seedExercises(), workouts: {} };
+    }
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); }
+      catch (e) { toast("Couldn't save — storage full?"); }
+    }
+    function seedExercises() {
+      var seed = [
+        ["Bench Press", "Chest"], ["Incline Dumbbell Press", "Chest"], ["Push Up", "Chest"], ["Chest Fly", "Chest"],
+        ["Squat", "Legs"], ["Leg Press", "Legs"], ["Lunge", "Legs"], ["Leg Curl", "Legs"], ["Leg Extension", "Legs"], ["Calf Raise", "Legs"],
+        ["Deadlift", "Back"], ["Pull Up", "Back"], ["Lat Pulldown", "Back"], ["Barbell Row", "Back"], ["Seated Cable Row", "Back"],
+        ["Overhead Press", "Shoulders"], ["Lateral Raise", "Shoulders"], ["Face Pull", "Shoulders"],
+        ["Bicep Curl", "Arms"], ["Hammer Curl", "Arms"], ["Tricep Pushdown", "Arms"], ["Tricep Extension", "Arms"],
+        ["Plank", "Core"], ["Hanging Leg Raise", "Core"], ["Cable Crunch", "Core"]
+      ];
+      return seed.map(function (s, i) {
+        return { id: "seed_" + i, name: s[0], muscle: s[1], custom: false };
+      });
+    }
+
+    // ---------------- Helpers ----------------
+    var MUSCLE_ORDER = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Other"];
+    var DOW = ["S", "M", "T", "W", "T", "F", "S"];
+    var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    var MONTHS_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var WEEKDAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+    function uid() { return "id_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+    function $(sel) { return document.querySelector(sel); }
+    function dateKey(d) {
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function parseKey(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+    function todayKey() { return dateKey(new Date()); }
+    function isWorkedOut(key) {
+      var w = state.workouts[key];
+      return !!(w && w.exercises && w.exercises.length);
+    }
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+
+    var toastTimer;
+    function toast(msg) {
+      var t = $("#toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
+    }
+
+    // ---------------- Navigation ----------------
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
+      $("#screen-" + id).classList.add("active");
+      $("#screen-" + id).querySelector(".body").scrollTop = 0;
+    }
+    function setTab(tab) {
+      document.querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("active", t.dataset.tab === tab); });
+      showScreen(tab);
+      $("#tabbar").style.display = "flex";
+    }
+    document.querySelectorAll(".tab").forEach(function (t) {
+      t.addEventListener("click", function () { setTab(t.dataset.tab); });
+    });
+
+    // ================= EXERCISES TAB =================
+    var exSearch = "";
+    function renderExercises() {
+      var list = $("#ex-list");
+      var q = exSearch.trim().toLowerCase();
+      var filtered = state.exercises.filter(function (e) { return !q || e.name.toLowerCase().indexOf(q) >= 0; });
+      $("#ex-count").textContent = state.exercises.length + " exercises";
+
+      if (!filtered.length) {
+        list.innerHTML = '<div class="empty"><div class="big">🔎</div><div class="t">No matches</div><div class="d">Try a different search or add a new exercise.</div></div>';
+        return;
+      }
+      // group by muscle
+      var groups = {};
+      filtered.forEach(function (e) { var m = e.muscle || "Other"; (groups[m] = groups[m] || []).push(e); });
+      var order = MUSCLE_ORDER.filter(function (m) { return groups[m]; })
+        .concat(Object.keys(groups).filter(function (m) { return MUSCLE_ORDER.indexOf(m) < 0; }));
+
+      var html = "";
+      order.forEach(function (m) {
+        html += '<div class="section-title">' + esc(m) + "</div><div class='card'>";
+        groups[m].sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (e) {
+          html += '<div class="list-row">' +
+            '<div class="name">' + esc(e.name) + "</div>" +
+            (e.custom ? '<button class="btn danger sm" data-del-ex="' + e.id + '">Delete</button>' : '<span class="muscle">' + esc(m) + "</span>") +
+            "</div>";
+        });
+        html += "</div>";
+      });
+      list.innerHTML = html;
+
+      list.querySelectorAll("[data-del-ex]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var id = b.getAttribute("data-del-ex");
+          if (confirm("Delete this exercise? It stays in past workouts you already logged.")) {
+            state.exercises = state.exercises.filter(function (e) { return e.id !== id; });
+            save(); renderExercises();
+          }
+        });
+      });
+    }
+    $("#ex-search").addEventListener("input", function (e) { exSearch = e.target.value; renderExercises(); });
+
+    $("#btn-add-exercise").addEventListener("click", function () {
+      openSheet("New Exercise", null, function (body, close) {
+        body.innerHTML =
+          '<div class="sheet-form">' +
+          '<div class="field"><label>Name</label><input id="new-ex-name" placeholder="e.g. Cable Fly" autocomplete="off" /></div>' +
+          '<div class="field"><label>Muscle group</label><select id="new-ex-muscle">' +
+          MUSCLE_ORDER.map(function (m) { return '<option value="' + m + '">' + m + "</option>"; }).join("") +
+          "</select></div>" +
+          '<button class="btn block" id="new-ex-save">Add Exercise</button></div>';
+        var nameEl = body.querySelector("#new-ex-name");
+        setTimeout(function () { nameEl.focus(); }, 300);
+        body.querySelector("#new-ex-save").addEventListener("click", function () {
+          var name = nameEl.value.trim();
+          if (!name) { nameEl.focus(); return; }
+          state.exercises.push({ id: uid(), name: name, muscle: body.querySelector("#new-ex-muscle").value, custom: true });
+          save(); renderExercises(); close(); toast("Added " + name);
+        });
+      });
+    });
+
+    // ================= CALENDAR TAB =================
+    var calView = new Date(); calView.setDate(1);
+
+    function renderStats() {
+      var keys = Object.keys(state.workouts).filter(isWorkedOut);
+      var total = keys.length;
+      // this month count
+      var monthCount = keys.filter(function (k) {
+        var d = parseKey(k); return d.getMonth() === calView.getMonth() && d.getFullYear() === calView.getFullYear();
+      }).length;
+      // current streak (consecutive days up to today)
+      var streak = 0; var cur = new Date(); cur.setHours(0,0,0,0);
+      // allow streak to count back from today or yesterday
+      if (!isWorkedOut(dateKey(cur))) cur.setDate(cur.getDate() - 1);
+      while (isWorkedOut(dateKey(cur))) { streak++; cur.setDate(cur.getDate() - 1); }
+      $("#stat-row").innerHTML =
+        '<div class="stat"><div class="num">' + total + '</div><div class="lbl">Total days</div></div>' +
+        '<div class="stat"><div class="num">' + monthCount + '</div><div class="lbl">This month</div></div>' +
+        '<div class="stat"><div class="num">' + streak + '</div><div class="lbl">Day streak</div></div>';
+    }
+
+    function renderCalendar() {
+      $("#cal-month").textContent = MONTHS[calView.getMonth()] + " " + calView.getFullYear();
+      var dowRow = $("#cal-dow-row");
+      if (!dowRow.childNodes.length) {
+        dowRow.innerHTML = DOW.map(function (d) { return '<div class="cal-dow">' + d + "</div>"; }).join("");
+      }
+      var grid = $("#cal-grid");
+      var year = calView.getFullYear(), month = calView.getMonth();
+      var first = new Date(year, month, 1);
+      var startDay = first.getDay();
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+      var tKey = todayKey();
+      var html = "";
+      for (var i = 0; i < startDay; i++) html += '<div class="cal-cell empty-cell"></div>';
+      for (var d = 1; d <= daysInMonth; d++) {
+        var cd = new Date(year, month, d);
+        var key = dateKey(cd);
+        var cls = "cal-cell";
+        if (key === tKey) cls += " today";
+        var worked = isWorkedOut(key);
+        if (worked) cls += " worked";
+        html += '<div class="' + cls + '" data-date="' + key + '">' + d +
+          (worked ? '' : '<span class="dot" style="display:none"></span>') + "</div>";
+      }
+      grid.innerHTML = html;
+      grid.querySelectorAll("[data-date]").forEach(function (c) {
+        c.addEventListener("click", function () { openDay(c.getAttribute("data-date")); });
+      });
+      renderStats();
+      var totalDays = Object.keys(state.workouts).filter(isWorkedOut).length;
+      $("#cal-sub").textContent = totalDays ? totalDays + " workout day" + (totalDays > 1 ? "s" : "") + " logged" : "No workouts yet — let's go!";
+    }
+    $("#cal-prev").addEventListener("click", function () { calView.setMonth(calView.getMonth() - 1); renderCalendar(); });
+    $("#cal-next").addEventListener("click", function () { calView.setMonth(calView.getMonth() + 1); renderCalendar(); });
+    $("#btn-workout-today").addEventListener("click", function () { openDay(todayKey()); });
+
+    // ================= DAY DETAIL =================
+    var currentDay = null;
+
+    function openDay(key) {
+      currentDay = key;
+      var d = parseKey(key);
+      var tKey = todayKey();
+      $("#day-title").textContent = (key === tKey ? "Today" : WEEKDAYS[d.getDay()]);
+      $("#day-sub").textContent = MONTHS_SHORT[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+      renderDay();
+      $("#tabbar").style.display = "none";
+      showScreen("day");
+    }
+    function ensureDay() {
+      if (!state.workouts[currentDay]) state.workouts[currentDay] = { exercises: [] };
+      return state.workouts[currentDay];
+    }
+
+    function renderDay() {
+      var w = state.workouts[currentDay];
+      var body = $("#day-body");
+      if (!w || !w.exercises.length) {
+        body.innerHTML = '<div class="empty"><div class="big">🏋️</div><div class="t">No exercises yet</div><div class="d">Add an exercise to start logging sets.</div></div>' +
+          '<button class="btn block" id="day-add-empty" style="margin-top:8px;">+ Add Exercise</button>';
+        body.querySelector("#day-add-empty").addEventListener("click", openExercisePicker);
+        return;
+      }
+      var html = "";
+      w.exercises.forEach(function (ex, ei) {
+        html += '<div class="card ex-card" data-ex="' + ei + '">' +
+          '<div class="ex-head"><div class="title">' + esc(ex.name) + "</div>" +
+          '<button class="btn danger sm" data-remove-ex="' + ei + '">Remove</button></div>' +
+          '<div class="sets-table">' +
+          '<div class="set-row head"><span>Set</span><span>Weight</span><span>Reps</span><span></span></div>';
+        ex.sets.forEach(function (set, si) {
+          html += '<div class="set-row">' +
+            '<div class="set-idx">' + (si + 1) + "</div>" +
+            '<input class="cell-input" inputmode="decimal" placeholder="lb/kg" data-ex="' + ei + '" data-set="' + si + '" data-field="weight" value="' + esc(set.weight) + '" />' +
+            '<input class="cell-input" inputmode="numeric" placeholder="reps" data-ex="' + ei + '" data-set="' + si + '" data-field="reps" value="' + esc(set.reps) + '" />' +
+            '<button class="set-del" data-del-set="' + si + '" data-del-ex="' + ei + '" aria-label="Delete set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>' +
+            "</div>";
+        });
+        html += "</div>" +
+          '<textarea class="notes-input" rows="1" placeholder="Notes (optional)" data-notes-ex="' + ei + '">' + esc(ex.notes || "") + "</textarea>" +
+          '<div class="ex-foot"><button class="btn secondary block sm" data-add-set="' + ei + '">+ Add Set</button></div>' +
+          "</div>";
+      });
+      html += '<button class="btn block ghost" id="day-add-more" style="margin-top:4px;">+ Add Exercise</button>';
+      body.innerHTML = html;
+      wireDay();
+    }
+
+    function autoGrow(el) { el.style.height = "auto"; el.style.height = Math.max(38, el.scrollHeight) + "px"; }
+
+    function wireDay() {
+      var body = $("#day-body");
+      // set field inputs
+      body.querySelectorAll(".cell-input").forEach(function (inp) {
+        inp.addEventListener("input", function () {
+          var w = state.workouts[currentDay];
+          w.exercises[+inp.dataset.ex].sets[+inp.dataset.set][inp.dataset.field] = inp.value;
+          save();
+        });
+      });
+      // notes
+      body.querySelectorAll("[data-notes-ex]").forEach(function (ta) {
+        autoGrow(ta);
+        ta.addEventListener("input", function () {
+          state.workouts[currentDay].exercises[+ta.dataset.notesEx].notes = ta.value;
+          autoGrow(ta); save();
+        });
+      });
+      // add set
+      body.querySelectorAll("[data-add-set]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var ex = state.workouts[currentDay].exercises[+b.dataset.addSet];
+          var last = ex.sets[ex.sets.length - 1] || {};
+          ex.sets.push({ weight: last.weight || "", reps: "", notes: "" });
+          save(); renderDay();
+        });
+      });
+      // delete set
+      body.querySelectorAll("[data-del-set]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var ex = state.workouts[currentDay].exercises[+b.dataset.delEx];
+          ex.sets.splice(+b.dataset.delSet, 1);
+          if (!ex.sets.length) ex.sets.push({ weight: "", reps: "", notes: "" });
+          save(); renderDay();
+        });
+      });
+      // remove exercise
+      body.querySelectorAll("[data-remove-ex]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          state.workouts[currentDay].exercises.splice(+b.dataset.removeEx, 1);
+          if (!state.workouts[currentDay].exercises.length) delete state.workouts[currentDay];
+          save(); renderDay(); renderCalendar();
+        });
+      });
+      var addMore = body.querySelector("#day-add-more");
+      if (addMore) addMore.addEventListener("click", openExercisePicker);
+    }
+
+    $("#day-add-top").addEventListener("click", openExercisePicker);
+    $("#day-back").addEventListener("click", function () {
+      // clean up empty day
+      if (state.workouts[currentDay] && !state.workouts[currentDay].exercises.length) delete state.workouts[currentDay];
+      save();
+      setTab("calendar");
+      renderCalendar();
+    });
+
+    // ---- exercise picker sheet ----
+    function openExercisePicker() {
+      openSheet("Add Exercise", null, function (body, close) {
+        var wrap = document.createElement("div");
+        function draw(q) {
+          q = (q || "").trim().toLowerCase();
+          var filtered = state.exercises.filter(function (e) { return !q || e.name.toLowerCase().indexOf(q) >= 0; });
+          var groups = {};
+          filtered.forEach(function (e) { var m = e.muscle || "Other"; (groups[m] = groups[m] || []).push(e); });
+          var order = MUSCLE_ORDER.filter(function (m) { return groups[m]; })
+            .concat(Object.keys(groups).filter(function (m) { return MUSCLE_ORDER.indexOf(m) < 0; }));
+          var h = "";
+          if (!filtered.length) h = '<div class="empty" style="padding:30px"><div class="t">No matches</div></div>';
+          order.forEach(function (m) {
+            h += '<div class="section-title">' + esc(m) + "</div><div class='card' style='margin:0 16px;'>";
+            groups[m].sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (e) {
+              h += '<div class="list-row tappable" data-pick="' + e.id + '"><div class="name">' + esc(e.name) +
+                '</div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>';
+            });
+            h += "</div>";
+          });
+          wrap.querySelector("#picker-list").innerHTML = h;
+          wrap.querySelectorAll("[data-pick]").forEach(function (r) {
+            r.addEventListener("click", function () {
+              var ex = state.exercises.find(function (e) { return e.id === r.dataset.pick; });
+              var day = ensureDay();
+              day.exercises.push({ id: uid(), exerciseId: ex.id, name: ex.name, sets: [{ weight: "", reps: "", notes: "" }], notes: "" });
+              save(); renderDay(); renderCalendar(); close(); toast("Added " + ex.name);
+            });
+          });
+        }
+        wrap.innerHTML = '<div style="padding:12px 16px 4px;"><input class="search" id="picker-search" placeholder="Search exercises" /></div><div id="picker-list"></div>';
+        body.appendChild(wrap);
+        wrap.querySelector("#picker-search").addEventListener("input", function (e) { draw(e.target.value); });
+        draw("");
+      });
+    }
+
+    // ---------------- Sheet system ----------------
+    var sheetClose = null;
+    function openSheet(title, actionLabel, builder) {
+      $("#sheet-title").textContent = title;
+      var actBtn = $("#sheet-action");
+      actBtn.style.visibility = "hidden";
+      var body = $("#sheet-body"); body.innerHTML = "";
+      var bd = $("#sheet-backdrop");
+      bd.classList.add("show");
+      function close() { bd.classList.remove("show"); setTimeout(function () { body.innerHTML = ""; }, 300); sheetClose = null; }
+      sheetClose = close;
+      builder(body, close);
+    }
+    $("#sheet-cancel").addEventListener("click", function () { if (sheetClose) sheetClose(); });
+    $("#sheet-backdrop").addEventListener("click", function (e) { if (e.target === $("#sheet-backdrop") && sheetClose) sheetClose(); });
+
+    // ---------------- Init ----------------
+    renderExercises();
+    renderCalendar();
+    setTab("exercises");
+  })();
+  </script>
+</body>
+</html>

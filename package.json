@@ -1,0 +1,26 @@
+{
+  "name": "bipo-mobile",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "^58.0.22",
+    "expo-font": "~58.0.11",
+    "expo-status-bar": "~58.0.4",
+    "expo-updates": "~58.0.20",
+    "react": "19.3.0",
+    "react-native": "0.88.1"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "upgrade-sdk": "expo install expo@latest && expo install --fix && npx expo-doctor"
+  },
+  "private": true,
+  "devDependencies": {
+    "@expo/ngrok": "^4.1.3"
+  }
+}
